@@ -19,7 +19,7 @@ Run everything from the repository root.
 ```bash
 python3 -m venv .venv
 .venv/bin/python -m pip install -r requirements-lock.txt   # exact tested versions
-./Run_CNN_LLM_Based_Descriptor.sh     # graphical launcher: checks the setup, opens the app
+./Run_CNN_VLM_Based_Descriptor.sh     # graphical launcher: checks the setup, opens the app
 python3 setup_descriptor.py           # downloads and verifies the default Ollama model
 ```
 
@@ -34,16 +34,16 @@ python3 setup_descriptor.py           # downloads and verifies the default Ollam
   script under `xvfb-run` that checks the window layouts, the grounding rules, the six
   searches, the probability arithmetic, the twelve robot plans and the saved output.
 - The README gives the syntax check to run locally:
-  `python3 -m compileall -q cnn_llm_based_descriptor main.py launcher.py setup_descriptor.py`
-  and `bash -n Run_CNN_LLM_Based_Descriptor.sh`.
+  `python3 -m compileall -q cnn_vlm_based_descriptor main.py launcher.py setup_descriptor.py`
+  and `bash -n Run_CNN_VLM_Based_Descriptor.sh`.
 
 ## Where things are
 
-- `Run_CNN_LLM_Based_Descriptor.sh`, `launcher.py`: the launcher (setup, repair, device).
+- `Run_CNN_VLM_Based_Descriptor.sh`, `launcher.py`: the launcher (setup, repair, device).
   `main.py` is the entry point of the app.
-- `cnn_llm_based_descriptor/`: the GUI (`app.py`), the YOLO engine (`engine.py`), settings
+- `cnn_vlm_based_descriptor/`: the GUI (`app.py`), the YOLO engine (`engine.py`), settings
   (`config.py`), cameras, recording and the same-frame comparison.
-- `cnn_llm_based_descriptor/algorithms/`: the post-YOLO methods in `vlm/`, `search/`,
+- `cnn_vlm_based_descriptor/algorithms/`: the post-YOLO methods in `vlm/`, `search/`,
   `probability/` and `robot_plans/`, with common code in `shared/`. `factory.py` selects a
   client, and every client has `describe(frame, records)`. The README's "Code organization"
   section describes each file in one line.

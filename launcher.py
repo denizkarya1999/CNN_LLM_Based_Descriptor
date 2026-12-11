@@ -17,9 +17,9 @@ import time
 import tkinter as tk
 from tkinter import messagebox, ttk
 import uuid
-from cnn_llm_based_descriptor.window import resizable_window, FlowRow, ScrollFrame, wrap_label
-from cnn_llm_based_descriptor.branding import apply_icon
-from cnn_llm_based_descriptor.theme import apply_theme, BG, PANEL, FG, MUTED, ACCENT
+from cnn_vlm_based_descriptor.window import resizable_window, FlowRow, ScrollFrame, wrap_label
+from cnn_vlm_based_descriptor.branding import apply_icon
+from cnn_vlm_based_descriptor.theme import apply_theme, BG, PANEL, FG, MUTED, ACCENT
 
 ROOT = Path(__file__).resolve().parent
 REUSE = "Use installed Python packages"
@@ -49,7 +49,7 @@ try:
               "cuda_build": torch.version.cuda, "devices": devices, "gpu_warning": gpu_warning}
 except Exception as exc:
     report = {"ok": False, "error": str(exc)}
-print("CNN_LLM_BASED_DESCRIPTOR_PROBE=" + json.dumps(report), flush=True)
+print("CNN_VLM_BASED_DESCRIPTOR_PROBE=" + json.dumps(report), flush=True)
 sys.exit(0 if report["ok"] else 1)
 '''
 
@@ -167,7 +167,7 @@ def probe_python(python, runner):
         return {"ok": False, "error": "No configured Python environment yet. Choose a setup option below."}
     _, output = runner.run([python, "-c", PROBE], timeout=60, check=False, visible=False)
     for line in reversed(output.splitlines()):
-        if line.startswith("CNN_LLM_BASED_DESCRIPTOR_PROBE="):
+        if line.startswith("CNN_VLM_BASED_DESCRIPTOR_PROBE="):
             return json.loads(line.split("=", 1)[1])
     return {"ok": False, "error": "Python could not complete its dependency check. " + output[-1200:]}
 
