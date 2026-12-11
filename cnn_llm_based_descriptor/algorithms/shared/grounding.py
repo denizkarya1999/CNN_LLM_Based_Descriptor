@@ -1,4 +1,4 @@
-"""Detector-owned facts/actions, with evidence-referenced LLM explanations.
+"""Detector-owned facts/actions, with evidence-referenced VLM explanations.
 
 Explanation checks constrain references and known labels; they are not a proof
 of the truth of arbitrary natural language. Keep its model provenance visible.
@@ -194,7 +194,7 @@ def render_description(evidence, total, width, height, cfg, choice=None, status=
         reason += " " + reason_note
     generated_reason = choice.get("reason") if choice and status == "validated" else None
     if generated_reason:
-        reason = "LLM explanation: " + resolve_reason(generated_reason, evidence)
+        reason = "VLM explanation: " + resolve_reason(generated_reason, evidence)
     scores = "; ".join(
         f"{item['label']} ({item.get('position', 'classification')}, {item['confidence_percent']:g}%)"
         for item in evidence)
@@ -203,8 +203,8 @@ def render_description(evidence, total, width, height, cfg, choice=None, status=
     if cfg.describe_backend in NO_ENVIRONMENT_BACKENDS:
         text = f"Detections: {detections}\n\nDecision: {decision}\n{advice}\n\nReason: {reason}"
         environment = setting = None
-    elif cfg.describe_backend == "LLM":
-        text = f"Detections: {detections}\n\nEnvironment (LLM): {context}\n\nDecision (LLM): {decision}\n{advice}\n\nDescription (LLM): {reason}"
+    elif cfg.describe_backend == "VLM":
+        text = f"Detections: {detections}\n\nEnvironment (VLM): {context}\n\nDecision (VLM): {decision}\n{advice}\n\nDescription (VLM): {reason}"
     else:
         text = f"Detections: {detections}\n\nEnvironment: {context}\n\nDecision: {decision}\n{advice}\n\nReason: {reason}"
     return {
@@ -216,7 +216,7 @@ def render_description(evidence, total, width, height, cfg, choice=None, status=
         "backend": cfg.describe_backend, **method_details(cfg),
         "action_decision": decision,
         "reason": reason,
-        "reason_source": "LLM" if generated_reason else "application / algorithm",
+        "reason_source": "VLM" if generated_reason else "application / algorithm",
         **({"model_explanation": generated_reason} if generated_reason else {}),
         "suggested_action": {**step, "text": advice},
     }

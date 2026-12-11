@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Start CNN + LLM Based Descriptor. Keep this guard for multiprocessing on all platforms."""
+"""Start CNN + VLM Based Descriptor. Keep this guard for multiprocessing on all platforms."""
 
 import multiprocessing
 import os

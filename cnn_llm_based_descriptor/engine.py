@@ -119,6 +119,41 @@ def load_model(cfg, yolo_class):
         return model
 
 
+# Measured on a Raspberry Pi 5 (YOLO26n, 4 threads, 640x480 frame): at 320 px NCNN
+# took 22 ms against 80 ms for PyTorch and 45 ms for ONNX Runtime; at 640 px ONNX
+# Runtime (269 ms) beat PyTorch (327 ms) and NCNN (472 ms).
+NCNN_MAX_IMAGE_SIZE = 416
+
+
+def is_arm_cpu_board(device: str) -> bool:
+    import platform
+    return device == "cpu" and platform.machine().lower() in {"aarch64", "arm64", "armv8l"}
+
+
+def optimized_model(cfg, yolo_class, model, device, messages):
+    """On ARM CPUs, run an exported NCNN (small input) or ONNX (large input) copy of the
+    checkpoint instead of PyTorch. The export is cached beside the weights and keyed by
+    image size, because exported graphs have a fixed input shape. Any failure keeps
+    the PyTorch model, so this never blocks inference."""
+    if cfg.custom_model or not cfg.accelerate or not is_arm_cpu_board(device):
+        return model
+    use_ncnn = cfg.image_size <= NCNN_MAX_IMAGE_SIZE
+    kind, suffix = ("ncnn", "_ncnn_model") if use_ncnn else ("onnx", ".onnx")
+    target = cfg.weights.with_name(f"{cfg.weights.stem}-{cfg.image_size}{suffix}")
+    try:
+        if not target.exists():
+            messages.put({"type": "status", "message": f"Exporting {cfg.weights.name} to {kind.upper()} for this CPU (one time)…"})
+            with tempfile.TemporaryDirectory(prefix=".export-", dir=cfg.weights.parent) as directory:
+                staged = Path(directory) / f"{cfg.weights.stem}-{cfg.image_size}"
+                exported = Path(model.export(format=kind, imgsz=cfg.image_size, half=False, verbose=False))
+                exported.replace(staged.with_name(staged.name + suffix))
+                staged.with_name(staged.name + suffix).replace(target)
+        return yolo_class(str(target), task=model.task)
+    except Exception as exc:
+        messages.put({"type": "status", "message": f"{kind.upper()} acceleration unavailable ({exc}); using PyTorch."})
+        return model
+
+
 class LatestCamera:
     """Drain the camera continuously; inference always receives a recent frame."""
 
@@ -345,6 +380,7 @@ def infer(cfg: RunConfig, messages, previews, stop, paused, commands=None, infer
                         torch.set_num_threads(min(cfg.cpu_threads, os.cpu_count() or 1))
                         device = choose_device(cfg.device, torch)
                         model = load_model(cfg, YOLO)
+                        model = optimized_model(cfg, YOLO, model, device, messages)
                         classes = parse_classes(cfg.classes) if model.task != "classify" else None
                         if classes and any(c not in model.names for c in classes):
                             raise ValueError(f"Class IDs must be between 0 and {len(model.names)-1}.")

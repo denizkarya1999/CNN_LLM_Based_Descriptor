@@ -238,13 +238,13 @@ class SetupWindow:
         self.mode = tk.StringVar(value=REUSE if env_python(self.environment).is_file() else CPU)
         self.cuda = tk.StringVar(value="CUDA 13.0")
         self.csi = tk.BooleanVar(value=False)
-        root.title("CNN + LLM Based Descriptor · Launch & Setup")
+        root.title("CNN + VLM Based Descriptor · Launch & Setup")
         resizable_window(root, 800, 740, minimum=(640, 480))
         apply_theme(root)
         self.brand_icon = apply_icon(root)
         header = ttk.Frame(root, padding=(20, 18, 20, 12))
         header.pack(fill='x')
-        wrap_label(ttk.Label(header, text='CNN + LLM Based Descriptor', image=self.brand_icon, compound='left', font=('DejaVu Sans', 17, 'bold'))).pack(fill='x')
+        wrap_label(ttk.Label(header, text='CNN + VLM Based Descriptor', image=self.brand_icon, compound='left', font=('DejaVu Sans', 17, 'bold'))).pack(fill='x')
         ttk.Label(header, text='Launch your workspace', foreground=MUTED).pack(anchor='w', pady=(4, 0))
 
         # Reserve the action area before packing scrollable content. Checks and
@@ -395,7 +395,7 @@ class SetupWindow:
         self.log(f"PyTorch {report['torch']} · Ultralytics {report['ultralytics']}")
         if report.get("gpu_warning"):
             self.log("GPU check: " + report["gpu_warning"])
-        self.log("Installation verified. Select GPU or CPU above, then Open CNN + LLM Based Descriptor.")
+        self.log("Installation verified. Select GPU or CPU above, then Open CNN + VLM Based Descriptor.")
 
     def launch(self):
         if self.busy or not self.ready:
@@ -472,7 +472,7 @@ def main():
     try:
         root = tk.Tk()
     except tk.TclError as exc:
-        print(f"CNN + LLM Based Descriptor needs a graphical desktop: {exc}", file=sys.stderr)
+        print(f"CNN + VLM Based Descriptor needs a graphical desktop: {exc}", file=sys.stderr)
         return 1
     SetupWindow(root)
     root.mainloop()

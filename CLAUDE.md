@@ -6,10 +6,10 @@ covers what you need to set up, check and change the code safely.
 
 ## What this is
 
-CNN + LLM Based Descriptor is a Python desktop app (Tkinter) that compares LLM-based decision
+CNN + VLM Based Descriptor is a Python desktop app (Tkinter) that compares VLM-based decision
 making with conventional AI. A YOLO26 detector (Ultralytics) finds objects in a camera frame,
 image or video. One of four descriptor types then turns the detections into "Take Action" or
-"No Action" with an explanation: a local vision LLM (`qwen3-vl:2b` through Ollama), six search
+"No Action" with an explanation: a local vision VLM (`qwen3-vl:2b` through Ollama), six search
 algorithms, inference by enumeration, or twelve rule-based robot action plans.
 
 ## Commands
@@ -43,7 +43,7 @@ python3 setup_descriptor.py           # downloads and verifies the default Ollam
   `main.py` is the entry point of the app.
 - `cnn_llm_based_descriptor/`: the GUI (`app.py`), the YOLO engine (`engine.py`), settings
   (`config.py`), cameras, recording and the same-frame comparison.
-- `cnn_llm_based_descriptor/algorithms/`: the post-YOLO methods in `llm/`, `search/`,
+- `cnn_llm_based_descriptor/algorithms/`: the post-YOLO methods in `vlm/`, `search/`,
   `probability/` and `robot_plans/`, with common code in `shared/`. `factory.py` selects a
   client, and every client has `describe(frame, records)`. The README's "Code organization"
   section describes each file in one line.
@@ -55,8 +55,8 @@ python3 setup_descriptor.py           # downloads and verifies the default Ollam
 - **Model weights are not committed.** `.gitignore` ignores everything in `Models/` except
   `.gitkeep`, and all `*.pt`, `*.onnx` and `*.gguf` files. YOLO checkpoints download into
   `Models/` on first use. The Ollama model (about 1.9 GB) goes into `Models/ollama/`.
-- **The LLM is local only.** LLM mode needs Ollama installed. The app starts its own Ollama
-  service on loopback port 11435. `transport.py` in `algorithms/llm/` accepts loopback
+- **The VLM is local only.** VLM mode needs Ollama installed. The app starts its own Ollama
+  service on loopback port 11435. `transport.py` in `algorithms/vlm/` accepts loopback
   servers only and `config.py` rejects cloud models. No API key is used. Do not add a cloud
   endpoint.
 - **CI runs without PyTorch.** The workflow installs only Pillow, NumPy and

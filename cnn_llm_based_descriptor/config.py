@@ -5,7 +5,7 @@ from pathlib import Path
 import re
 import math
 from urllib.parse import urlsplit
-from .algorithms.llm.model_store import PROJECT_ENDPOINT
+from .algorithms.vlm.model_store import PROJECT_ENDPOINT
 from .methods import DESCRIBE_BACKENDS, SEARCH_ALGORITHMS, DEFAULT_SEARCH
 from .paths import PROJECT_ROOT as ROOT
 
@@ -58,13 +58,14 @@ class RunConfig:
     classes: str = ""
     half: bool = True
     cpu_threads: int = 2
+    accelerate: bool = True  # ARM CPU boards: use a cached NCNN/ONNX export of the checkpoint
     labels: bool = True
     frame_stride: int = 1
     save_output: bool = False
     output_dir: str = str(ROOT / "outputs")
 
     describe_enabled: bool = True
-    describe_backend: str = "LLM"
+    describe_backend: str = "VLM"
     describe_search: str = DEFAULT_SEARCH
     describe_model: str = "qwen3-vl:2b"
     describe_url: str = PROJECT_ENDPOINT
@@ -78,7 +79,7 @@ class RunConfig:
         if not self.describe_enabled:
             return
         if self.describe_backend not in DESCRIBE_BACKENDS:
-            raise ValueError("Choose LLM, Search Algorithm, Probability Algorithm, or General Algorithmic Approach.")
+            raise ValueError("Choose VLM, Search Algorithm, Probability Algorithm, or General Algorithmic Approach.")
         for label, value, low, high in (
             ("Description interval", self.describe_interval, .5, 300),
         ):
@@ -86,9 +87,9 @@ class RunConfig:
                 raise ValueError(f"{label} must be between {low} and {high}.")
         if self.describe_backend == "Search Algorithm" and self.describe_search not in SEARCH_ALGORITHMS:
             raise ValueError("Choose a supported search algorithm.")
-        if self.describe_backend != "LLM":
+        if self.describe_backend != "VLM":
             return
-        from .algorithms.llm.transport import validate_endpoint
+        from .algorithms.vlm.transport import validate_endpoint
         validate_endpoint(self.describe_url)
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,199}", self.describe_model):
             raise ValueError("Enter a local Ollama model tag, for example qwen3-vl:2b.")
