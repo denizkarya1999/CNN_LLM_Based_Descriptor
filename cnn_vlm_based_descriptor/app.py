@@ -67,7 +67,7 @@ class App:
         self.model_messages = queue.Queue(maxsize=8)
         self.model_cancel = threading.Event()
         self.model_job = None
-        self.model_status = tk.StringVar(value='Qwen3-VL 2B · 4-bit · about 1.9 GB · local Ollama')
+        self.model_status = tk.StringVar(value='LFM3-VL 2B · 4-bit · about 1.5 GB · local Ollama')
         selected = method_details(initial)
         self.description_title = tk.StringVar(value=f"Descriptor: {selected['descriptor_type']} · {selected['algorithm']}")
         self.description_latency = tk.StringVar(value=latency_text(None))

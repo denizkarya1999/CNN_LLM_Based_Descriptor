@@ -2,7 +2,7 @@
 
 # CNN + VLM Based Descriptor
 
-A desktop experiment for comparing **VLM-based decision making with conventional AI** in latency, accuracy against reference labels, and computational work. It combines a YOLO CNN detector with either quantized Qwen3-VL 2B or named **search and probability algorithms**, or **General Algorithmic Approach** with predefined robot action plans backed by a YOLO-label knowledge base. Detection facts and action targets come from **YOLO detections**, with exact counts, bounding-box positions and confidence scores. Each method exposes its decision explanation: VLM natural language, search traversal, probability calculations, or matched robot-plan rules.
+A desktop experiment for comparing **VLM-based decision making with conventional AI** in latency, accuracy against reference labels, and computational work. It combines a YOLO CNN detector with either a quantized local vision-language model (LFM3-VL 2B by default) or named **search and probability algorithms**, or **General Algorithmic Approach** with predefined robot action plans backed by a YOLO-label knowledge base. Detection facts and action targets come from **YOLO detections**, with exact counts, bounding-box positions and confidence scores. Each method exposes its decision explanation: VLM natural language, search traversal, probability calculations, or matched robot-plan rules.
 
 A camera-first Python GUI for YOLO26 n / s / m / l / x, with NVIDIA GPU and CPU support, including Raspberry Pi and other 64-bit single-board computers.
 
@@ -10,7 +10,7 @@ A camera-first Python GUI for YOLO26 n / s / m / l / x, with NVIDIA GPU and CPU 
 
 **[Post-YOLO Evaluation Report (PDF, 12 pages)](Reports/Post_YOLO_Evaluation/Post_YOLO_Evaluation.pdf)**
 
-The report explains how all nine methods process YOLO evidence, their recorded responses, numerical performance, and a practical ranking by action-selection efficiency. The October 29, 2026 benchmark uses 24 COCO validation images, separate policy/plan-quality tests, and measured post-YOLO latency. COCO provides human object annotations; action scores are **policy agreement**, not human-labeled robot action accuracy.
+The report explains how all nine methods process YOLO evidence, their recorded responses, numerical performance, and a practical ranking by action-selection efficiency. The October 29, 2026 benchmark uses 24 COCO validation images, separate policy/plan-quality tests, and measured post-YOLO latency. COCO provides human object annotations; action scores are **policy agreement**, not human-labeled robot action accuracy. The report's VLM results were measured with `qwen3-vl:2b`, the default model at the time; the current default, `lfm3-vl:2b-q4_K_M`, is not part of that benchmark.
 
 Pages **7-12** present the visuals in the report's efficiency order: **robot plans → A*/UCS → probability → greedy search → BFS/IDS → DFS → VLM**. Rank labels preserve tied recommendations. The order considers usable actions, plan quality and computation; it is not a latency-only sort. [Diagram data and regeneration instructions](Reports/Post_YOLO_Evaluation/visuals/) are included.
 
@@ -18,7 +18,7 @@ Pages **7-12** present the visuals in the report's efficiency order: **robot pla
 
 ## Screenshots
 
-The preview and descriptor stay together. This real local Qwen example shows **Environment (VLM)**, **Decision (VLM)** and its natural-language **Description (VLM)**. The shown latency is one sample, not a performance benchmark.
+The preview and descriptor stay together. This real local example, made with Qwen3-VL (the default model before LFM3-VL), shows **Environment (VLM)**, **Decision (VLM)** and its natural-language **Description (VLM)**. The shown latency is one sample, not a performance benchmark.
 
 ![VLM environment, decision and explanation](Screenshots/VLM%20Explanation.png)
 
@@ -112,7 +112,7 @@ Open **Settings → Descriptions → Descriptor type** before opening the input.
 
 | Descriptor type | Available method |
 | --- | --- |
-| VLM | The selected local vision model, initially `qwen3-vl:2b` |
+| VLM | The selected local vision model, initially `lfm3-vl:2b-q4_K_M` |
 | Search Algorithm | Breadth-First Search (BFS) |
 | Search Algorithm | Depth-First Search (DFS) |
 | Search Algorithm | Iterative Deepening Search (IDS) |
@@ -215,8 +215,8 @@ The decision policies also differ: search/probability methods use the explicit t
 
 ## Local vision descriptions
 
-1. Install [Ollama](https://ollama.com/download) (0.12.7 or newer). The app starts its own local model service when needed.
-2. Open **Settings → Descriptions → Download model** (or run `python3 setup_descriptor.py` from this project). It downloads and verifies **qwen3-vl:2b**, a small **Q4_K_M (4-bit)** vision-language model, about **1.9 GB** on disk. Runtime RAM/VRAM usage is higher than download size. YOLO also needs memory; use Nano or CPU inference on a 4 GB GPU. The Qwen pipeline was tested with YOLO Nano on a 4 GB RTX 3050 Ti; the earlier choices-only version took about 6–7 seconds in a warmed sample-image test; the current decision-plus-explanation pipeline makes a decision call and explanation call (plus at most one correction) and reports its actual timing in the GUI, so it is not a per-frame real-time captioner. VLM weights are stored in the project’s `Models/ollama/` folder; YOLO weights are stored directly in `Models/`. Weights are excluded from Git.
+1. Install [Ollama](https://ollama.com/download). The default model was tested with Ollama 0.40.21; `qwen3-vl:2b` needs 0.12.7 or newer. The app starts its own local model service when needed.
+2. Open **Settings → Descriptions → Download model** (or run `python3 setup_descriptor.py` from this project). It downloads and verifies **lfm3-vl:2b-q4_K_M**, a small **Q4_K_M (4-bit)** vision-language model, about **1.5 GB** on disk. The earlier default, `qwen3-vl:2b` (about 1.9 GB), is still supported: enter its tag as the quantized vision model. Runtime RAM/VRAM usage is higher than download size. YOLO also needs memory; use Nano or CPU inference on a 4 GB GPU. LFM3-VL has been measured only on a Raspberry Pi 5 CPU (see the Raspberry Pi 5 notes below). The Qwen pipeline was tested with YOLO Nano on a 4 GB RTX 3050 Ti; the earlier choices-only version took about 6–7 seconds in a warmed sample-image test; the current decision-plus-explanation pipeline makes a decision call and explanation call (plus at most one correction) and reports its actual timing in the GUI, so it is not a per-frame real-time captioner. VLM weights are stored in the project’s `Models/ollama/` folder; YOLO weights are stored directly in `Models/`. Weights are excluded from Git.
 3. Open **Run_CNN_VLM_Based_Descriptor.sh**, select your source, and leave YOLO inference enabled. Descriptions are enabled by default. Use **Settings → Descriptions** to disable them or change the local model, server, sample interval, or timeout.
 4. Read the **Descriptor** panel beside or below the preview. It shows **Detections** plus the sections appropriate to the selected method. VLM sections are explicitly labeled **(VLM)**, search descriptions show traversal without Environment, and probability descriptions show calculations. Its frame number (and source timestamp for video files) identifies the described frame; descriptions can lag behind live video. **Details** includes the full description, validation status, action decision, reason and exact detection evidence.
 
@@ -230,7 +230,7 @@ Natural-language checks are **not a proof that every sentence is true**. The dis
 
 Suggestions are general scene guidance: inspect a detected object, allow space if moving nearby, confirm a low-score detection, inspect before handling a detected knife/scissors, or check the actual state of a detected signal. These suggestions do not assert motion, signal color, distance, danger, or that a route is clear. For example, a person detected at the left may prompt “If moving nearby, leave space around the detected person.” A visible object absent from YOLO's supplied detections cannot appear in the object summary or suggestion. The place type and indoor/outdoor context are separately marked as **model estimates** and can be wrong. The setting label cannot introduce extra object descriptions.
 
-The Qwen3-VL vision decision uses the compatibility prefill. Its text-only explanation uses Ollama's raw generation endpoint with a Qwen prompt and a simple JSON schema, avoiding the installed chat renderer's forced-thinking behavior. Alternative model families use their normal chat template. Rejected explanations can be corrected once, and every call is measured.
+The default LFM3-VL model, like other model families, uses Ollama's chat endpoint and its normal chat template for both calls, with thinking turned off when the model reports that capability. Qwen3-VL models are handled separately: the vision decision uses the compatibility prefill, and the text-only explanation uses Ollama's raw generation endpoint with a Qwen prompt and a simple JSON schema, avoiding the installed chat renderer's forced-thinking behavior. Qwen3-VL also gets a 4,096-token context and a longer prompt limit; other models use 2,048 tokens. Rejected explanations can be corrected once, and every call is measured.
 
 The default samples at most once every three seconds, with a 220-token output limit and a 180-second request timeout to allow the first model load. The vision call and the explanation call use the same context size, because Ollama reloads the model whenever the context size changes. One background request and one latest pending frame keep memory bounded and video preview responsive. Cancel download stops after the current network read; downloading again resumes cached progress. Ollama chooses its GPU/CPU placement independently of YOLO. The model receives the original frame resized to at most 640 px, plus up to 10 predictions ordered by confidence: IDs, labels, scores, normalized boxes, and spatial positions. Exact pixel boxes remain in the saved evidence. Only valid boxes at or above the selected detection threshold qualify. Axis-aligned extents represent oriented boxes. Extra predictions and objects dropped to fit the context window are counted as omitted and cannot be suggestion targets. Counts cover listed predictions only. With no detections, the app skips the model and says no objects were detected; it does not call the scene empty. Classification results are shown as class candidates, with no object counts, positions or object-specific advice, and no vision-model call.
 
@@ -240,7 +240,7 @@ Descriptions are generated only when YOLO inference is on. A missing model, fail
 
 When recording or saving an image, sampled descriptions are written to `descriptions.jsonl` beside `predictions.jsonl`, with their original frame number, source time, model name, generation time, frame dimensions, exact evidence, `action_decision` and `reason`. A caption can finish after its recording is stopped, and still belongs to that recording's directory. Manual Stop can discard unfinished captions. Captions are displayed in the panel and saved as metadata; they are not burned into video frames.
 
-Source: [Ollama generation API](https://docs.ollama.com/api/generate), [Qwen3-VL 2B model and quantization](https://ollama.com/library/qwen3-vl:2b), [Ollama vision API](https://docs.ollama.com/capabilities/vision), [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs).
+Source: [Ollama generation API](https://docs.ollama.com/api/generate), [LFM3-VL 2B model](https://ollama.com/library/lfm3-vl), [Qwen3-VL 2B model and quantization](https://ollama.com/library/qwen3-vl:2b), [Ollama vision API](https://docs.ollama.com/capabilities/vision), [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs).
 
 ## Live camera and recording
 
@@ -296,7 +296,9 @@ Use **Settings → Camera → Raspberry Pi / SBC preset** to select Nano, CPU, 3
 
 **Raspberry Pi 5 acceleration.** On 64-bit ARM CPUs the app exports the checkpoint once and runs the export instead of PyTorch: NCNN for image sizes up to 416 and ONNX Runtime above that. The export is cached in `Models/` as `<model>-<size>_ncnn_model` or `<model>-<size>.onnx`, and if it fails the app falls back to PyTorch. Install `ncnn` (and `onnxruntime` for sizes above 416) with `pip`. Measured on a Raspberry Pi 5 with YOLO26n, four threads and a 640×480 frame, per-frame time was 80 ms (PyTorch), 45 ms (ONNX Runtime) and 22 ms (NCNN) at 320 px, and 327 ms (PyTorch), 269 ms (ONNX Runtime) and 472 ms (NCNN) at 640 px. Set `accelerate` to false in `settings.json` to turn this off.
 
-**VLM descriptions on a Raspberry Pi 5.** Measured on a Raspberry Pi 5 (16 GB, CPU only) with `qwen3-vl:2b`, Ollama 0.40.21 and the Ultralytics bus sample image, one description took about 165 s with nothing else running and about 220 s while YOLO26n ran at the same time. About 125 s of that is the image: Ollama starts every Qwen-VL model with a minimum of 1,024 image tokens, so the frame is upscaled to about one million pixels whatever description image size is set, and a smaller size does not make the description faster. Using one context size for both model calls removed two model reloads per description (about 174 s before, about 165 s after). On ARM the default request timeout and the SBC preset are 300 seconds, because the vision call alone took 196 s under YOLO load and the 180-second default would time out. Describing an unchanged frame again took about 25 s, because Ollama reuses its cached prompt. The explanation call failed validation in 1 or 2 of 10 test scenes, with or without the shared context size; those descriptions fall back to YOLO facts only.
+**VLM descriptions on a Raspberry Pi 5.** Measured on a Raspberry Pi 5 (16 GB, CPU only) with Ollama 0.40.21, on six scenes cut from the two Ultralytics sample photos. With nothing else running, the default `lfm3-vl:2b-q4_K_M` took about 89 s per description on average (60 to 118 s), and the earlier default `qwen3-vl:2b` took about 159 s (152 to 173 s) on the same scenes. While YOLO26n ran at the same time, LFM3-VL took 82 and 104 s on two further scenes, and Qwen3-VL took about 220 s on one scene. Most of the time is the image call in both models: its prompt processing took about 47 to 86 s for LFM3-VL and about 140 s for Qwen3-VL. Ollama starts every Qwen-VL model with a minimum of 1,024 image tokens, so the frame is upscaled to about one million pixels whatever description image size is set, and a smaller size does not make a Qwen description faster. Using one context size for both model calls removed two Qwen model reloads per description (about 174 s before, about 165 s after, on the bus sample image). On ARM the default request timeout and the SBC preset are 300 seconds, because the Qwen vision call alone took 196 s under YOLO load and the 180-second default would time out. Describing an unchanged frame again is much quicker, because Ollama reuses its cached prompt: about 25 s with Qwen3-VL, and 21 to 43 s with LFM3-VL while YOLO was running.
+
+**Answer validity on the Raspberry Pi 5 scenes.** Each model passed answer validation on 3 of the 6 scenes; the other descriptions fall back to YOLO facts only. Rejected LFM3-VL explanations wrote a detection ID without its brackets or repeated the suggestion key. Rejected Qwen3-VL explanations named an object they did not cite or used a word the validator rejects. The two models also recommend differently: in the image call Qwen3-VL chose `no_action` on all six scenes, and LFM3-VL chose an inspect or give-space suggestion on all six. In a separate text-only test of the Qwen3-VL explanation call, 1 or 2 of 10 scenes failed validation, with or without the shared context size. Six scenes from two photos are a small sample; the results show the speed difference, not which model decides better.
 
 Copy the `Models/` folder separately for offline use. Do not copy `.venv/`, `.environments/`, or `launcher_settings.json` between computers.
 
@@ -316,7 +318,7 @@ Checks cover all six searches, all 80 standard labels plus custom labels, more t
 
 The descriptor’s 31 regression checks passed before the requested test-file cleanup. The refreshed launcher was checked at 800×740, 700×520 and 640×480 in ready, error and busy states. The main app was checked at 1440×900, 1100×700, 1024×600 and 760×520, including both decision highlights and scrolling settings. GitHub Actions runs syntax, launcher-layout and descriptor smoke checks without downloading models.
 
-A real CUDA YOLO → quantized Qwen frame check verifies the local model pipeline. Raspberry Pi/ARM camera hardware remains untested.
+A real CUDA YOLO → quantized Qwen frame check verifies the local model pipeline. The LFM3-VL default has been run only on a Raspberry Pi 5 CPU with still images, not on CUDA. Raspberry Pi/ARM camera hardware remains untested.
 
 Runtime libraries may recreate caches when the app is used. Git excludes local environments, model weights, settings, logs, and recordings.
 
@@ -330,7 +332,7 @@ The app and launcher use an original detection-frame, eye, and speech-bubble mar
 
 [Linux camera capabilities](https://cdn.kernel.org/doc/html/latest/userspace-api/media/v4l/vidioc-querycap.html) · [OpenCV camera backends](https://docs.opencv.org/4.13.0/d8/dfe/classcv_1_1VideoCapture.html)
 
-Ultralytics code/models have their own AGPL-3.0 / enterprise terms. Dependencies retain their respective licenses.
+Ultralytics code/models have their own AGPL-3.0 / enterprise terms. Dependencies retain their respective licenses. Downloaded VLM weights keep their own terms; the Ollama library lists LFM3-VL under the LFM Open License v1.0.
 
 ## Automated checks
 

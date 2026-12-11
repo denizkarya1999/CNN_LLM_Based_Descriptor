@@ -185,9 +185,9 @@ jobs:
               except ValueError:
                   pass
           vlm=OllamaVisionClient(RunConfig());vlm.checked=True
-          with patch('cnn_vlm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[{'message':{'content':'{"environment":"indoor","setting":"ballroom","next_step":"no_action"}'}}, {'response':'{"reason":"[d1] establishes presence in the estimated setting without a specific reason to intervene."}'}]):
+          with patch('cnn_vlm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[{'message':{'content':'{"environment":"indoor","setting":"ballroom","next_step":"no_action"}'}}, {'message':{'content':'{"reason":"[d1] establishes presence in the estimated setting without a specific reason to intervene."}'}}]):
               packet=vlm.describe(frame,[record('person')])
-              assert 'ballroom or event hall' in packet['text'] and packet['algorithm']=='qwen3-vl:2b'
+              assert 'ballroom or event hall' in packet['text'] and packet['algorithm']=='lfm3-vl:2b-q4_K_M'
           # Every named method and precise latency stays visible in the descriptor.
           with patch.object(App,'refresh_devices'), patch.object(App,'refresh_cameras'):
               root=tk.Tk(); app=App(root)
@@ -265,23 +265,29 @@ jobs:
                   raise AssertionError('Unsupported explanation accepted')
               except ValueError:
                   pass
-          with patch('cnn_vlm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[{'message':{'content':json.dumps({k:v for k,v in answer.items() if k!='reason'})}}, {'response':json.dumps({'reason':answer['reason']}),'eval_count':55,'prompt_eval_count':200}]):
+          with patch('cnn_vlm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[{'message':{'content':json.dumps({k:v for k,v in answer.items() if k!='reason'})}}, {'message':{'content':json.dumps({'reason':answer['reason']})},'eval_count':55,'prompt_eval_count':200}]):
               packet=measure_description(vlm,frame,records)
               assert packet['reason_source']=='VLM' and 'I recommend checking' in packet['reason']
               assert all(label in packet['text'] for label in ('Environment (VLM):','Decision (VLM):','Description (VLM):'))
               assert packet['efficiency']['eval_count']==55 and packet['efficiency']['model_calls']==2
           # One rejected explanation can be corrected; all three calls are measured.
           first={'message':{'content':json.dumps({k:v for k,v in answer.items() if k!='reason'})},'eval_count':10}
-          bad={'response':json.dumps({'reason':'[d1] is at a safe distance and requires no response.'}),'eval_count':20}
-          good={'response':json.dumps({'reason':answer['reason']}),'eval_count':30}
+          bad={'message':{'content':json.dumps({'reason':'[d1] is at a safe distance and requires no response.'})},'eval_count':20}
+          good={'message':{'content':json.dumps({'reason':answer['reason']})},'eval_count':30}
           with patch('cnn_vlm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[first,bad,good]) as requests:
               fixed=measure_description(vlm,frame,records)
               assert fixed['grounding_status']=='validated' and fixed['efficiency']['model_calls']==3
               assert fixed['efficiency']['eval_count']==60
-              assert requests.call_args_list[1].args[1]=='/api/generate'
-              assert requests.call_args_list[1].args[2]['raw'] is True
+              assert requests.call_args_list[1].args[1]=='/api/chat'
+              assert 'raw' not in requests.call_args_list[1].args[2]
           with patch('cnn_vlm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[first,bad,bad]):
               assert vlm.describe(frame,records)['grounding_status']=='fallback'
+          # Qwen3-VL keeps its raw-generation explanation and one context size for both calls.
+          qwen=OllamaVisionClient(RunConfig(describe_model='qwen3-vl:2b'));qwen.checked=True
+          with patch('cnn_vlm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[first,{'response':json.dumps({'reason':answer['reason']}),'eval_count':30}]) as requests:
+              assert qwen.describe(frame,records)['grounding_status']=='validated'
+              assert requests.call_args_list[1].args[1]=='/api/generate' and requests.call_args_list[1].args[2]['raw'] is True
+              assert requests.call_args_list[0].args[2]['options']['num_ctx']==requests.call_args_list[1].args[2]['options']['num_ctx']==4096
           assert expected_matches(packet,'Take Action','street')=={'decision_match':True,'setting_match':True}
           assert not expected_matches({**packet,'grounding_status':'fallback'},'Take Action','street')['decision_match']
           results=[]

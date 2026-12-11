@@ -6,7 +6,7 @@ from ..shared.grounding import action_choices, parse_choice, render_description,
 from .prompts import build_prompt
 from .transport import request_json
 
-DEFAULT_MODEL = "qwen3-vl:2b"
+DEFAULT_MODEL = "lfm3-vl:2b-q4_K_M"
 
 
 class OllamaVisionClient:
@@ -30,12 +30,12 @@ class OllamaVisionClient:
         if not self.checked:
             model = request_json(cfg.describe_url, "/api/show", {"model": cfg.describe_model}, min(10, cfg.describe_timeout))
             if "vision" not in model.get("capabilities", []):
-                raise ValueError("Select an Ollama model with vision support, such as qwen3-vl:2b.")
+                raise ValueError("Select an Ollama model with vision support, such as lfm3-vl:2b-q4_K_M.")
             if model.get("remote_host") or model.get("remote_model"):
                 raise ValueError("Select a locally installed model; cloud models are not used for camera frames.")
             quantization = model.get("details", {}).get("quantization_level", "")
             if not quantization.startswith(("Q", "IQ")):
-                raise ValueError("Select quantized vision weights, such as qwen3-vl:2b (Q4_K_M).")
+                raise ValueError("Select quantized vision weights, such as lfm3-vl:2b-q4_K_M.")
             self.supports_thinking = "thinking" in model.get("capabilities", [])
             self.checked = True
         qwen = cfg.describe_model.lower().startswith("qwen3-vl:")
