@@ -67,7 +67,7 @@ class RunConfig:
     describe_enabled: bool = True
     describe_backend: str = "VLM"
     describe_search: str = DEFAULT_SEARCH
-    describe_model: str = "qwen3-vl:2b"
+    describe_model: str = "lfm3-vl:2b-q4_K_M"
     describe_url: str = PROJECT_ENDPOINT
     describe_interval: float = 3.0
     describe_timeout: float = 180.0
@@ -92,7 +92,7 @@ class RunConfig:
         from .algorithms.vlm.transport import validate_endpoint
         validate_endpoint(self.describe_url)
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/-]{0,199}", self.describe_model):
-            raise ValueError("Enter a local Ollama model tag, for example qwen3-vl:2b.")
+            raise ValueError("Enter a local Ollama model tag, for example lfm3-vl:2b-q4_K_M.")
         if self.describe_model.endswith("-cloud"):
             raise ValueError("Choose a locally installed vision model, not a cloud model.")
         for label, value, low, high in (

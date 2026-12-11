@@ -13,7 +13,7 @@ from cnn_vlm_based_descriptor.algorithms.vlm.model_store import PROJECT_ENDPOINT
 def main():
     if not shutil.which("ollama"):
         raise RuntimeError("Install Ollama from https://ollama.com/download, then run this script again.")
-    print(f"Downloading {DEFAULT_MODEL} (Q4_K_M, about 1.9 GB) into {MODEL_DIRECTORY}.", flush=True)
+    print(f"Downloading {DEFAULT_MODEL} (Q4_K_M, about 1.5 GB) into {MODEL_DIRECTORY}.", flush=True)
     download_model(PROJECT_ENDPOINT, DEFAULT_MODEL, lambda message: print(message, flush=True), threading.Event())
     model = request_json(PROJECT_ENDPOINT, "/api/show", {"model": DEFAULT_MODEL}, 15)
     quantization = model.get("details", {}).get("quantization_level", "")

@@ -9,8 +9,8 @@ covers what you need to set up, check and change the code safely.
 CNN + VLM Based Descriptor is a Python desktop app (Tkinter) that compares VLM-based decision
 making with conventional AI. A YOLO26 detector (Ultralytics) finds objects in a camera frame,
 image or video. One of four descriptor types then turns the detections into "Take Action" or
-"No Action" with an explanation: a local vision VLM (`qwen3-vl:2b` through Ollama), six search
-algorithms, inference by enumeration, or twelve rule-based robot action plans.
+"No Action" with an explanation: a local vision VLM (`lfm3-vl:2b-q4_K_M` through Ollama), six
+search algorithms, inference by enumeration, or twelve rule-based robot action plans.
 
 ## Commands
 
@@ -54,11 +54,15 @@ python3 setup_descriptor.py           # downloads and verifies the default Ollam
 
 - **Model weights are not committed.** `.gitignore` ignores everything in `Models/` except
   `.gitkeep`, and all `*.pt`, `*.onnx` and `*.gguf` files. YOLO checkpoints download into
-  `Models/` on first use. The Ollama model (about 1.9 GB) goes into `Models/ollama/`.
+  `Models/` on first use. The Ollama model (about 1.5 GB) goes into `Models/ollama/`.
 - **The VLM is local only.** VLM mode needs Ollama installed. The app starts its own Ollama
   service on loopback port 11435. `transport.py` in `algorithms/vlm/` accepts loopback
   servers only and `config.py` rejects cloud models. No API key is used. Do not add a cloud
   endpoint.
+- **The VLM client has two code paths.** `client.py` in `algorithms/vlm/` treats `qwen3-vl:`
+  tags separately (thinking prefill, raw generation for the explanation, 4,096-token context).
+  Every other model, including the default, uses the chat endpoint with a 2,048-token context.
+  The workflow checks both paths.
 - **CI runs without PyTorch.** The workflow installs only Pillow, NumPy and
   `opencv-python-headless`, then imports the launcher, the app and every module under
   `algorithms/`. Keep `torch` and `ultralytics` imported inside functions, as in `engine.py`.
@@ -66,8 +70,9 @@ python3 setup_descriptor.py           # downloads and verifies the default Ollam
   `scene_model.json` (in `algorithms/shared/`), the 12 robot-plan rules, the method names in
   `methods.py` and the saved field names. If you change one on purpose, change its check too.
 - **The evaluation report is a record.** The files in `Reports/Post_YOLO_Evaluation/` hold
-  measurements of commit `61c9a7f`. Do not edit the numbers by hand. The script that redraws
-  pages 7 to 12 needs `reportlab` and `pypdf`, which are not in the requirements files.
+  measurements of commit `61c9a7f`, whose VLM was `qwen3-vl:2b`. Do not edit the numbers by
+  hand. The script that redraws pages 7 to 12 needs `reportlab` and `pypdf`, which are not in
+  the requirements files.
 - **Local files stay out of git:** `settings.json`, `launcher_settings.json`, `outputs/`,
   `.environments/`, `.runtime/`, `.ultralytics/`, logs and recordings.
 - **Defaults assume a GPU and a webcam.** `RunConfig` in `config.py` defaults to device
