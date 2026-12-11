@@ -14,8 +14,8 @@ if __name__ == "__main__":
     Path(os.environ["YOLO_CONFIG_DIR"]).mkdir(parents=True, exist_ok=True)
     os.environ.setdefault("MPLCONFIGDIR", str(root / ".ultralytics" / "matplotlib"))
     try:
-        from cnn_llm_based_descriptor.app import main
+        from cnn_vlm_based_descriptor.app import main
         main()
     except ModuleNotFoundError as exc:
-        print(f"Missing dependency: {exc.name}. Open ./Run_CNN_LLM_Based_Descriptor.sh and use Set up / repair.", file=sys.stderr)
+        print(f"Missing dependency: {exc.name}. Open ./Run_CNN_VLM_Based_Descriptor.sh and use Set up / repair.", file=sys.stderr)
         raise SystemExit(1)

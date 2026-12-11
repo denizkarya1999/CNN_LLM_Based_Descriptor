@@ -49,7 +49,7 @@ The launcher provides device selection, installation status, and setup controls.
 
 ## Open
 
-Run **Run_CNN_LLM_Based_Descriptor.sh** with no arguments. On this PC it is in `~/Projects/CNN_LLM_Based_Descriptor`.
+Run **Run_CNN_VLM_Based_Descriptor.sh** with no arguments. On this PC it is in `~/Projects/CNN_VLM_Based_Descriptor`.
 
 The launcher checks your installation. Select a device and click **Open app**. Launch, check, cancel, repair and Linux prerequisite buttons remain visible in a fixed bottom bar. Installation options and the activity log scroll independently. No setup flags are required.
 
@@ -57,10 +57,10 @@ The app opens at 1440×900 on larger displays, with the camera preview and scene
 
 ## Code organization
 
-Post-YOLO methods live in `cnn_llm_based_descriptor/algorithms/`, grouped by approach:
+Post-YOLO methods live in `cnn_vlm_based_descriptor/algorithms/`, grouped by approach:
 
 ```text
-cnn_llm_based_descriptor/
+cnn_vlm_based_descriptor/
 ├── algorithms/
 │   ├── factory.py                 # Select a client from RunConfig
 │   ├── vlm/
@@ -137,7 +137,7 @@ These search methods match the state-space search material in the CIS 579 search
 
 ### Knowledge base and all-label coverage
 
-Search and probability modes use YOLO's returned labels, confidence scores, and boxes, without reading image pixels or calling Ollama. The knowledge base in [`scene_model.json`](cnn_llm_based_descriptor/algorithms/shared/scene_model.json) explicitly covers **all 80 standard YOLO/COCO labels**, with a scene-association likelihood and a decision association for each. It includes rooms and public places, farms, wildlife areas, waterfronts, snowy recreation areas, and airports. A place estimate never adds an object to the detection list.
+Search and probability modes use YOLO's returned labels, confidence scores, and boxes, without reading image pixels or calling Ollama. The knowledge base in [`scene_model.json`](cnn_vlm_based_descriptor/algorithms/shared/scene_model.json) explicitly covers **all 80 standard YOLO/COCO labels**, with a scene-association likelihood and a decision association for each. It includes rooms and public places, farms, wildlife areas, waterfronts, snowy recreation areas, and airports. A place estimate never adds an object to the detection list.
 
 **Every eligible returned detection is assessed.** The VLM's object/prompt limit does not apply to search or probability modes. The old ten-object and eight-review-target cutoffs are removed. This still respects the selected YOLO confidence threshold, class filter, NMS, and maximum-detection setting; a label in the model vocabulary is not treated as a detected object. Missing labels remain unobserved. All returned boxes remain in the facts and decision assessment, including duplicate classes and tentative detections.
 
@@ -197,7 +197,7 @@ Rules below are evaluated in priority order. Counts for named groups and strong 
 | Sparse-Object | 1–3 strong boxes and no tentative boxes | No Action, unless an action rule above matches |
 | Moderate-Object | 4–9 strong boxes and no tentative boxes | No Action, unless an action rule above matches |
 
-**Any action match overrides idle rules.** The first matching action plan is the primary plan; steps from every matching action plan are retained and attributed. A few detected objects can therefore trigger a specific plan, while several ordinary objects can yield No Action. Vehicle and animal groups enumerate the corresponding standard YOLO labels in [`plans.py`](cnn_llm_based_descriptor/algorithms/robot_plans/plans.py). Other standard and custom labels still participate in strong/tentative/total count rules. Saved metadata includes the selected and matching plans, all rule evaluations, conditions, counts, detection IDs and scores, and policy version.
+**Any action match overrides idle rules.** The first matching action plan is the primary plan; steps from every matching action plan are retained and attributed. A few detected objects can therefore trigger a specific plan, while several ordinary objects can yield No Action. Vehicle and animal groups enumerate the corresponding standard YOLO labels in [`plans.py`](cnn_vlm_based_descriptor/algorithms/robot_plans/plans.py). Other standard and custom labels still participate in strong/tentative/total count rules. Saved metadata includes the selected and matching plans, all rule evaluations, conditions, counts, detection IDs and scores, and policy version.
 
 The 5-person and 10-object cutoffs are explicit, hand-authored demonstration thresholds. Counts are filtered detections in one frame, not unique tracked objects or measured physical density. **Empty-Area** means zero eligible detections, not proof of an empty or traversable space. Classification mode cannot count objects and does not run these rules. These are recommended robot steps; the app sends no robot commands and does not establish distance, motion, or a clear route. No Action means no change requested by this policy, not permission to move.
 
@@ -217,7 +217,7 @@ The decision policies also differ: search/probability methods use the explicit t
 
 1. Install [Ollama](https://ollama.com/download) (0.12.7 or newer). The app starts its own local model service when needed.
 2. Open **Settings → Descriptions → Download model** (or run `python3 setup_descriptor.py` from this project). It downloads and verifies **qwen3-vl:2b**, a small **Q4_K_M (4-bit)** vision-language model, about **1.9 GB** on disk. Runtime RAM/VRAM usage is higher than download size. YOLO also needs memory; use Nano or CPU inference on a 4 GB GPU. The Qwen pipeline was tested with YOLO Nano on a 4 GB RTX 3050 Ti; the earlier choices-only version took about 6–7 seconds in a warmed sample-image test; the current decision-plus-explanation pipeline makes a decision call and explanation call (plus at most one correction) and reports its actual timing in the GUI, so it is not a per-frame real-time captioner. VLM weights are stored in the project’s `Models/ollama/` folder; YOLO weights are stored directly in `Models/`. Weights are excluded from Git.
-3. Open **Run_CNN_LLM_Based_Descriptor.sh**, select your source, and leave YOLO inference enabled. Descriptions are enabled by default. Use **Settings → Descriptions** to disable them or change the local model, server, sample interval, or timeout.
+3. Open **Run_CNN_VLM_Based_Descriptor.sh**, select your source, and leave YOLO inference enabled. Descriptions are enabled by default. Use **Settings → Descriptions** to disable them or change the local model, server, sample interval, or timeout.
 4. Read the **Descriptor** panel beside or below the preview. It shows **Detections** plus the sections appropriate to the selected method. VLM sections are explicitly labeled **(VLM)**, search descriptions show traversal without Environment, and probability descriptions show calculations. Its frame number (and source timestamp for video files) identifies the described frame; descriptions can lag behind live video. **Details** includes the full description, validation status, action decision, reason and exact detection evidence.
 
 The VLM uses its predicted environment together with the supplied YOLO labels, confidence scores and boxes to choose a decision. Its sections are **Environment (VLM)**, **Decision (VLM)**, and **Description (VLM)**. The description is a concise model-written explanation of that decision, not an application-generated reason template or a transcript of internal reasoning.
@@ -286,7 +286,7 @@ Saved videos use the capture resolution. Preview snapshots are limited to 1280×
 
 ## Raspberry Pi / SBC installation
 
-Copy `Run_CNN_LLM_Based_Descriptor.sh`, `launcher.py`, `main.py`, `setup_descriptor.py`, `requirements.txt`, and the `cnn_llm_based_descriptor/` and `assets/` folders into a `CNN_LLM_Based_Descriptor` folder on a **64-bit Linux desktop with Python 3.10+**, then open **Run_CNN_LLM_Based_Descriptor.sh**. Under **Installation & repair**, select **CPU · Raspberry Pi / SBC / PC** and click **Set up / repair**.
+Copy `Run_CNN_VLM_Based_Descriptor.sh`, `launcher.py`, `main.py`, `setup_descriptor.py`, `requirements.txt`, and the `cnn_vlm_based_descriptor/` and `assets/` folders into a `CNN_VLM_Based_Descriptor` folder on a **64-bit Linux desktop with Python 3.10+**, then open **Run_CNN_VLM_Based_Descriptor.sh**. Under **Installation & repair**, select **CPU · Raspberry Pi / SBC / PC** and click **Set up / repair**.
 
 **Install Linux prerequisites…** installs Tk, venv, pip, and graphics libraries on apt-based Linux systems using the OS authentication dialog. If Tk is missing before the launcher can open, it offers a graphical bootstrap on systems with Zenity and PolicyKit; otherwise install Python Tk through the OS software manager. System package installation must finish before the window closes.
 
@@ -332,6 +332,6 @@ Ultralytics code/models have their own AGPL-3.0 / enterprise terms. Dependencies
 
 ## Automated checks
 
-GitHub Actions contains the smoke checks directly in its workflow; a separate test folder is not shipped. Local verification can use `python3 -m compileall -q cnn_llm_based_descriptor main.py launcher.py setup_descriptor.py` and `bash -n Run_CNN_LLM_Based_Descriptor.sh`.
+GitHub Actions contains the smoke checks directly in its workflow; a separate test folder is not shipped. Local verification can use `python3 -m compileall -q cnn_vlm_based_descriptor main.py launcher.py setup_descriptor.py` and `bash -n Run_CNN_VLM_Based_Descriptor.sh`.
 
-Repository: [CNN_LLM_Based_Descriptor](https://github.com/denizkarya1999/CNN_LLM_Based_Descriptor).
+Repository: [CNN_VLM_Based_Descriptor](https://github.com/denizkarya1999/CNN_VLM_Based_Descriptor).

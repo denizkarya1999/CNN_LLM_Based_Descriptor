@@ -5,9 +5,9 @@ import shutil
 import threading
 import sys
 
-from cnn_llm_based_descriptor.algorithms.vlm.client import DEFAULT_MODEL
-from cnn_llm_based_descriptor.algorithms.vlm.transport import request_json, download_model
-from cnn_llm_based_descriptor.algorithms.vlm.model_store import PROJECT_ENDPOINT, MODEL_DIRECTORY
+from cnn_vlm_based_descriptor.algorithms.vlm.client import DEFAULT_MODEL
+from cnn_vlm_based_descriptor.algorithms.vlm.transport import request_json, download_model
+from cnn_vlm_based_descriptor.algorithms.vlm.model_store import PROJECT_ENDPOINT, MODEL_DIRECTORY
 
 
 def main():
@@ -19,7 +19,7 @@ def main():
     quantization = model.get("details", {}).get("quantization_level", "")
     if "vision" not in model.get("capabilities", []) or quantization != "Q4_K_M":
         raise RuntimeError("The installed model does not report vision support with Q4_K_M quantization. Update Ollama and retry.")
-    print(f"Ready: {DEFAULT_MODEL}, {quantization}. Open Run_CNN_LLM_Based_Descriptor.sh.")
+    print(f"Ready: {DEFAULT_MODEL}, {quantization}. Open Run_CNN_VLM_Based_Descriptor.sh.")
 
 
 if __name__ == "__main__":
