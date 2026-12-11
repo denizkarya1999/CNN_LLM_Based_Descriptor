@@ -97,7 +97,7 @@ class App:
             return cfg
         except (OSError, ValueError, TypeError):
             if platform.machine().lower() in {'arm64', 'aarch64'}:
-                return RunConfig(device='cpu', half=False, image_size=320, max_detections=50, frame_stride=1)
+                return RunConfig(device='cpu', half=False, image_size=320, max_detections=50, frame_stride=1, describe_timeout=300.0)
             return RunConfig()
 
     def _style(self):
@@ -686,7 +686,7 @@ class App:
         ttk.Entry(parent,textvariable=self.vars[key],font=self.body_font).pack(fill='x')
 
     def apply_sbc_preset(self):
-        for key,value in {'scale':'N · Nano','device':'cpu','image_size':320,'half':False,'cpu_threads':2,'frame_stride':1,'camera_width':640,'camera_height':480,'camera_fps':30}.items(): self.vars[key].set(value)
+        for key,value in {'scale':'N · Nano','device':'cpu','image_size':320,'half':False,'cpu_threads':2,'frame_stride':1,'camera_width':640,'camera_height':480,'camera_fps':30,'describe_timeout':300.0}.items(): self.vars[key].set(value)
         self.selected_device.set('CPU')
 
     def show_comparison(self):

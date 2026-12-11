@@ -39,6 +39,9 @@ class OllamaVisionClient:
             self.supports_thinking = "thinking" in model.get("capabilities", [])
             self.checked = True
         qwen = cfg.describe_model.lower().startswith("qwen3-vl:")
+        # Both calls must use one context size: Ollama reloads the model whenever
+        # num_ctx changes, which cost about 6 s per call on a Raspberry Pi 5.
+        context = 4096 if qwen else 2048
         prompt = build_prompt(evidence, total, width, height, cfg.confidence, cfg.task)
         # Leave room for image embeddings and the answer in a small context window.
         # Highest confidence objects are retained; omitted counts stay explicit.
@@ -62,7 +65,7 @@ class OllamaVisionClient:
             **({"think": False} if self.supports_thinking else {}),
             "keep_alive": "5m", "messages": messages,
             "format": response_schema(choices),
-            "options": {"temperature": 0, "num_predict": cfg.describe_max_tokens, "num_ctx": 4096 if qwen else 2048},
+            "options": {"temperature": 0, "num_predict": cfg.describe_max_tokens, "num_ctx": context},
         }, cfg.describe_timeout)
         responses = [response]
         message = response.get("message")
@@ -102,7 +105,7 @@ class OllamaVisionClient:
                     "messages": explanation_messages,
                     "format": {"type": "object", "properties": {"reason": response_schema(choices, explain=True)["properties"]["reason"]},
                                "required": ["reason"], "additionalProperties": False},
-                    "options": {"temperature": 0, "num_predict": min(cfg.describe_max_tokens, 180), "num_ctx": 2048},
+                    "options": {"temperature": 0, "num_predict": min(cfg.describe_max_tokens, 180), "num_ctx": context},
                 }
                 if qwen:
                     # Raw generation bypasses this Qwen renderer's forced thinking
