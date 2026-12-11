@@ -58,6 +58,7 @@ class RunConfig:
     classes: str = ""
     half: bool = True
     cpu_threads: int = 2
+    accelerate: bool = True  # ARM CPU boards: use a cached NCNN/ONNX export of the checkpoint
     labels: bool = True
     frame_stride: int = 1
     save_output: bool = False

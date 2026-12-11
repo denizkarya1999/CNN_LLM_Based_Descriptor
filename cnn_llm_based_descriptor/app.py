@@ -95,7 +95,7 @@ class App:
             return cfg
         except (OSError, ValueError, TypeError):
             if platform.machine().lower() in {'arm64', 'aarch64'}:
-                return RunConfig(device='cpu', half=False, image_size=320, max_detections=50, frame_stride=2)
+                return RunConfig(device='cpu', half=False, image_size=320, max_detections=50, frame_stride=1)
             return RunConfig()
 
     def _style(self):
@@ -607,7 +607,7 @@ class App:
         for i,(label,key) in enumerate([('Requested width','camera_width'),('Requested height','camera_height'),('Requested camera FPS','camera_fps'),('Inference frame stride','frame_stride'),('CPU threads','cpu_threads')]):
             self._field(cell(camera,i//2,i%2),label,key)
         ttk.Button(cell(camera,3,0,2),text='Raspberry Pi / SBC preset',command=self.apply_sbc_preset).pack(fill='x',pady=10)
-        ttk.Label(cell(camera,4,0,2),text='Capture size and FPS depend on your camera.\nThe SBC preset uses Nano, 320 px, and CPU.',foreground=MUTED).pack(anchor='w')
+        ttk.Label(cell(camera,4,0,2),text='Capture size and FPS depend on your camera.\nThe SBC preset uses Nano, 320 px, and CPU\n(on ARM boards an NCNN copy of the model is used).',foreground=MUTED).pack(anchor='w')
         self._field(output,'Default save folder (optional)','output_dir')
         ttk.Button(output,text='Choose folder…',command=self.browse_output).pack(anchor='w',pady=6)
         ttk.Checkbutton(output,text='Record from start / save image result',variable=self.vars['save_output']).pack(anchor='w',pady=8)
@@ -684,7 +684,7 @@ class App:
         ttk.Entry(parent,textvariable=self.vars[key],font=self.body_font).pack(fill='x')
 
     def apply_sbc_preset(self):
-        for key,value in {'scale':'N · Nano','device':'cpu','image_size':320,'half':False,'cpu_threads':2,'frame_stride':2,'camera_width':640,'camera_height':480,'camera_fps':30}.items(): self.vars[key].set(value)
+        for key,value in {'scale':'N · Nano','device':'cpu','image_size':320,'half':False,'cpu_threads':2,'frame_stride':1,'camera_width':640,'camera_height':480,'camera_fps':30}.items(): self.vars[key].set(value)
         self.selected_device.set('CPU')
 
     def show_comparison(self):

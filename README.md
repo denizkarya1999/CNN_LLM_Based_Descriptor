@@ -292,7 +292,9 @@ Copy `Run_CNN_LLM_Based_Descriptor.sh`, `launcher.py`, `main.py`, `setup_descrip
 
 For a Raspberry Pi CSI camera, enable the CSI-support checkbox before installing Linux prerequisites. In the app, choose **Pi camera (CSI)** and index **0**. ARM environments expose system Picamera2/libcamera packages. Other boards can use compatible USB cameras. Pi/ARM hardware and CSI cameras have not been physically tested; the CPU path has been tested on this PC.
 
-Use **Settings → Camera → Raspberry Pi / SBC preset** to select Nano, CPU, 320-pixel inference, two CPU threads, and frame stride 2. Larger models need more memory and may be too slow on small boards. No board-specific NPU acceleration is included.
+Use **Settings → Camera → Raspberry Pi / SBC preset** to select Nano, CPU, 320-pixel inference, two CPU threads, and frame stride 1. Larger models need more memory and may be too slow on small boards. No board-specific NPU acceleration is included.
+
+**Raspberry Pi 5 acceleration.** On 64-bit ARM CPUs the app exports the checkpoint once and runs the export instead of PyTorch: NCNN for image sizes up to 416 and ONNX Runtime above that. The export is cached in `Models/` as `<model>-<size>_ncnn_model` or `<model>-<size>.onnx`, and if it fails the app falls back to PyTorch. Install `ncnn` (and `onnxruntime` for sizes above 416) with `pip`. Measured on a Raspberry Pi 5 with YOLO26n, four threads and a 640×480 frame, per-frame time was 80 ms (PyTorch), 45 ms (ONNX Runtime) and 22 ms (NCNN) at 320 px, and 327 ms (PyTorch), 269 ms (ONNX Runtime) and 472 ms (NCNN) at 640 px. Set `accelerate` to false in `settings.json` to turn this off.
 
 Copy the `Models/` folder separately for offline use. Do not copy `.venv/`, `.environments/`, or `launcher_settings.json` between computers.
 
