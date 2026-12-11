@@ -1,6 +1,6 @@
 """Names shared by settings, descriptor output, and saved metadata."""
 
-DESCRIBE_BACKENDS = ("LLM", "Search Algorithm", "Probability Algorithm", "General Algorithmic Approach")
+DESCRIBE_BACKENDS = ("VLM", "Search Algorithm", "Probability Algorithm", "General Algorithmic Approach")
 SEARCH_ALGORITHMS = (
     "Breadth-First Search (BFS)",
     "Depth-First Search (DFS)",
@@ -16,7 +16,7 @@ DEFAULT_SEARCH = "Uniform-Cost Search (UCS)"
 
 
 def method_details(cfg):
-    algorithm = (cfg.describe_model if cfg.describe_backend == "LLM" else
+    algorithm = (cfg.describe_model if cfg.describe_backend == "VLM" else
                  cfg.describe_search if cfg.describe_backend == "Search Algorithm" else
                  GENERAL_ALGORITHM if cfg.describe_backend == "General Algorithmic Approach" else
                  PROBABILITY_ALGORITHM)

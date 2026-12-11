@@ -18,12 +18,12 @@ from tkinter import filedialog, messagebox, ttk, font as tkfont
 from PIL import Image, ImageTk
 from .config import ROOT, RunConfig, SCALES, TASKS, RECORD_MODES
 from .engine import infer, probe_devices
-from .algorithms.llm.transport import download_model
+from .algorithms.vlm.transport import download_model
 from .recording import recording_destinations
 from .cameras import discover_cameras, linux_camera_path
 from .window import resizable_window, FlowRow, ScrollFrame, wrap_label
 from .theme import apply_theme, BG, PANEL, FG, MUTED, ACCENT
-from .algorithms.llm.model_store import PROJECT_ENDPOINT, MODEL_DIRECTORY
+from .algorithms.vlm.model_store import PROJECT_ENDPOINT, MODEL_DIRECTORY
 from .branding import apply_icon
 from .methods import DESCRIBE_BACKENDS, SEARCH_ALGORITHMS, PROBABILITY_ALGORITHM, GENERAL_ALGORITHM, method_details, latency_text
 
@@ -87,6 +87,8 @@ class App:
             data = json.loads(self.settings_path.read_text())
             if data.get('describe_backend') == 'CIS 579':
                 data['describe_backend'] = 'Search Algorithm'
+            if data.get('describe_backend') == 'LLM':  # renamed: the model reads the image, so it is a VLM
+                data['describe_backend'] = 'VLM'
             if data.get('describe_url') in ('http://127.0.0.1:11434', 'http://localhost:11434'):
                 data['describe_url'] = PROJECT_ENDPOINT
             cfg = RunConfig(**{f.name: data[f.name] for f in fields(RunConfig) if f.name in data})
@@ -99,7 +101,7 @@ class App:
             return RunConfig()
 
     def _style(self):
-        self.root.title('CNN + LLM Based Descriptor')
+        self.root.title('CNN + VLM Based Descriptor')
         self.brand_icon = apply_icon(self.root)
         self.window_width, _ = resizable_window(self.root, 1440, 900)
         self.body_font = tkfont.Font(root=self.root, family='DejaVu Sans', size=10)
@@ -129,7 +131,7 @@ class App:
 
         header = ttk.Frame(outer); header.pack(fill='x', pady=(0, 14))
         header.columnconfigure(0, weight=1)
-        self.heading_label = wrap_label(ttk.Label(header, text='CNN + LLM Based Descriptor', image=self.brand_icon, compound='left', font=self.title_font))
+        self.heading_label = wrap_label(ttk.Label(header, text='CNN + VLM Based Descriptor', image=self.brand_icon, compound='left', font=self.title_font))
         self.heading_label.grid(row=0, column=0, sticky='ew', padx=(0, 20))
         ttk.Label(header, text='LOCAL VISION  /  DETECT · DESCRIBE · DECIDE', foreground=MUTED, font=('DejaVu Sans', 9)).grid(row=1, column=0, sticky='w', pady=(4, 0))
         self.tools_row = tools = FlowRow(header, width=345); tools.grid(row=0, column=1, rowspan=2, sticky='ew')
@@ -226,10 +228,10 @@ class App:
         self.description_body.tag_configure('take_action',font=self.bold_font,foreground='#ff6b78',background='#4a2028')
         self.description_body.tag_configure('no_action',font=self.bold_font,foreground='#65e08c',background='#163824')
         for index, line in enumerate(self.description_text.get().splitlines(), 1):
-            for heading in ('Detections:', 'Environment:', 'Decision:', 'Reason:', 'Environment (LLM):', 'Decision (LLM):', 'Description (LLM):', 'Description (Search Algorithm):', 'Description (Probability Algorithm):', 'Search traversal:', 'Selected review path:', 'Label probabilities:', 'Scenario probabilities:', 'Calculation for leading scenario:', 'Action Plan:', 'Robot steps:', 'Description (General Algorithmic Approach):', 'Rule evaluation (priority order):', 'Detection assignments:', 'Efficiency:'):
+            for heading in ('Detections:', 'Environment:', 'Decision:', 'Reason:', 'Environment (VLM):', 'Decision (VLM):', 'Description (VLM):', 'Description (Search Algorithm):', 'Description (Probability Algorithm):', 'Search traversal:', 'Selected review path:', 'Label probabilities:', 'Scenario probabilities:', 'Calculation for leading scenario:', 'Action Plan:', 'Robot steps:', 'Description (General Algorithmic Approach):', 'Rule evaluation (priority order):', 'Detection assignments:', 'Efficiency:'):
                 if line.startswith(heading):
                     self.description_body.tag_add('section', f'{index}.0', f'{index}.{len(heading)}')
-            if line in ('Decision: Take Action', 'Decision: No Action', 'Decision (LLM): Take Action', 'Decision (LLM): No Action'):
+            if line in ('Decision: Take Action', 'Decision: No Action', 'Decision (VLM): Take Action', 'Decision (VLM): No Action'):
                 self.description_body.tag_add('take_action' if line.endswith('Take Action') else 'no_action',
                                                f'{index}.{line.index(":")+2}', f'{index}.end')
         self.description_body.configure(state='disabled')
@@ -250,7 +252,7 @@ class App:
         width, height = self.layout_size
         compact = height < 700 or width < 1000
         self.description_card.configure(padding=8 if compact else 12)
-        self.heading_label.configure(text='CNN + LLM Descriptor' if compact else 'CNN + LLM Based Descriptor')
+        self.heading_label.configure(text='CNN + VLM Descriptor' if compact else 'CNN + VLM Based Descriptor')
         self.title_font.configure(size=16 if compact else 22)
         self._arrange_workspace(width, height)
         size = 11 if width >= 1100 and height >= 700 else 10
@@ -408,7 +410,7 @@ class App:
         selected = method_details(cfg)
         self.description_title.set(f"Descriptor: {selected['descriptor_type']} · {selected['algorithm']}" if cfg.describe_enabled else 'Visual description · disabled')
         self.description_latency.set(latency_text(None))
-        self.description_text.set(('Waiting for YOLO detections.' if cfg.describe_backend != 'LLM' else 'The local model may take a moment to load.') if cfg.describe_enabled else 'Enable descriptions in Settings.')
+        self.description_text.set(('Waiting for YOLO detections.' if cfg.describe_backend != 'VLM' else 'The local model may take a moment to load.') if cfg.describe_enabled else 'Enable descriptions in Settings.')
         self.record_status.set('Not recording')
         self.record_label.configure(foreground=MUTED)
         self.worker = self.ctx.Process(target=self.worker_target, args=(cfg,self.messages,self.previews,self.stop_event,self.pause_event,self.commands,self.inference_switch,recording_path), daemon=True)
@@ -444,7 +446,7 @@ class App:
                 return
             self.latest_description = packet
             position = f" · source {packet['source_seconds']:.1f}s" if packet.get('source_seconds') is not None else ''
-            category = packet.get('descriptor_type', packet.get('backend', 'LLM'))
+            category = packet.get('descriptor_type', packet.get('backend', 'VLM'))
             algorithm = packet.get('algorithm', packet['model'])
             facts_only = ' · YOLO facts only' if packet.get('grounding_status', 'validated') != 'validated' else ''
             self.description_title.set(f"Descriptor: {category} · {algorithm}\nFrame {packet['frame']}{position}{facts_only}")
@@ -633,7 +635,7 @@ class App:
                 self.description_latency.set(latency_text(None))
                 self.description_text.set('Open an input to describe it with the selected method.')
         self._combo(description,'Descriptor type','describe_backend',DESCRIBE_BACKENDS,method_changed)
-        ttk.Label(description,text='Algorithm / LLM model').pack(anchor='w',pady=(8,3))
+        ttk.Label(description,text='Algorithm / VLM model').pack(anchor='w',pady=(8,3))
         probability_name = tk.StringVar(value=PROBABILITY_ALGORITHM)
         general_name = tk.StringVar(value=GENERAL_ALGORITHM)
         self.description_algorithm_combo = ttk.Combobox(description,font=self.body_font)
@@ -645,7 +647,7 @@ class App:
         wrap_label(ttk.Label(description,text='Search options: BFS, DFS, IDS, UCS, Greedy Best-First, and A*. Probability uses Inference by Enumeration. Both evaluate every returned YOLO detection and confidence score. Search shows review traversal without an environment estimate; probability shows its calculations.',foreground=MUTED)).pack(fill='x',pady=8)
         wrap_label(ttk.Label(description,text='The knowledge base covers all 80 standard YOLO labels. Custom labels use a neutral scene association and generic review rules. Probabilities are illustrative, not calibrated accuracy. Descriptor inference latency is shown separately from YOLO timing.',foreground=MUTED)).pack(fill='x',pady=8)
         ttk.Separator(description).pack(fill='x',pady=8)
-        ttk.Label(description,text='LLM settings (used only in LLM mode)',font=self.bold_font).pack(anchor='w')
+        ttk.Label(description,text='VLM settings (used only in VLM mode)',font=self.bold_font).pack(anchor='w')
         for label,key in [('Quantized vision model','describe_model'),('Local Ollama server','describe_url'),('Request timeout (seconds)','describe_timeout')]:
             self._field(description,label,key)
         wrap_label(ttk.Label(description,text=f'Model folder: {MODEL_DIRECTORY}',foreground=MUTED)).pack(fill='x',pady=8)
@@ -659,7 +661,7 @@ class App:
         if self.model_job and self.model_job.is_alive():
             return
         try:
-            cfg = replace(self._config(), describe_enabled=True, describe_backend="LLM")
+            cfg = replace(self._config(), describe_enabled=True, describe_backend="VLM")
             cfg.validate_descriptor()
         except (ValueError, tk.TclError) as exc:
             messagebox.showerror('Check description settings', str(exc)); return
@@ -717,7 +719,7 @@ class App:
         context = {'sample_id': sample_id, 'frame': packet['frame'], 'source_seconds': packet.get('source_seconds'),
                    'frame_size': [frame.shape[1], frame.shape[0]], 'original_size': [width, height],
                    'confidence_threshold': cfg.confidence, 'task': cfg.task, 'host_platform': platform.platform(),
-                   'llm_model': cfg.describe_model, 'llm_object_limit': cfg.describe_max_objects,
+                   'vlm_model': cfg.describe_model, 'vlm_object_limit': cfg.describe_max_objects,
                    'accuracy_scope': 'Reference-label matches on this frame only, not dataset accuracy.',
                    'timing_scope': 'Serial descriptor calls; YOLO excluded; loading included; no warmup discarded.'}
         self.comparison_window = ComparisonWindow(self.root, cfg, frame, records, context)

@@ -25,7 +25,7 @@ SETTINGS = {
 }
 
 
-def environment_text(environment, setting, source="LLM"):
+def environment_text(environment, setting, source="VLM"):
     if setting != "unclear":
         return f"Looks like {SETTINGS[setting][0]} ({source} estimate; unconfirmed)."
     return {

@@ -2,8 +2,8 @@
 
 
 def create_descriptor_client(cfg):
-    if cfg.describe_backend == "LLM":
-        from .llm.client import OllamaVisionClient
+    if cfg.describe_backend == "VLM":
+        from .vlm.client import OllamaVisionClient
         return OllamaVisionClient(cfg)
     if cfg.describe_backend == "Search Algorithm":
         from .search.client import SearchClient

@@ -16,7 +16,7 @@ class SearchClient:
     def describe(self, frame, records):
         height, width = frame.shape[:2]
         classification = self.cfg.task == "Image classification"
-        # Only LLM prompts have an object budget. Classical methods use all
+        # Only VLM prompts have an object budget. Classical methods use all
         # predictions returned by YOLO after its confidence/class/NMS filters.
         evidence, total = detection_evidence(records, width, height, None,
                                             self.cfg.confidence, require_boxes=not classification)

@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="CNN LLM Descriptor: detection frame, eye and speech bubble">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="CNN VLM Descriptor: detection frame, eye and speech bubble">
   <rect x="12" y="12" width="488" height="488" rx="112" fill="#0d1420"/>
   <rect x="28" y="28" width="456" height="456" rx="98" fill="none" stroke="#25384e" stroke-width="4"/>
   <g fill="none" stroke="#69dfc0" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">

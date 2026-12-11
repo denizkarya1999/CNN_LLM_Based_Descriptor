@@ -23,7 +23,7 @@ def comparison_configs(cfg):
              for algorithm in SEARCH_ALGORITHMS] +
             [replace(cfg, describe_enabled=True, describe_backend='Probability Algorithm'),
              replace(cfg, describe_enabled=True, describe_backend='General Algorithmic Approach'),
-             replace(cfg, describe_enabled=True, describe_backend='LLM')])
+             replace(cfg, describe_enabled=True, describe_backend='VLM')])
 
 
 def expected_matches(result, decision=UNLABELED, setting=UNLABELED):
@@ -64,8 +64,8 @@ def run_comparison(cfg, frame, records, repeats, emit, cancelled):
             if cancelled.is_set():
                 return
             result.update(repetition=repetition+1, total_input_predictions=len(records),
-                          input_pixels=current.describe_backend == 'LLM',
-                          input_note=('Image + detector evidence; LLM object/context limit applies.' if current.describe_backend == 'LLM'
+                          input_pixels=current.describe_backend == 'VLM',
+                          input_note=('Image + detector evidence; VLM object/context limit applies.' if current.describe_backend == 'VLM'
                                       else 'All eligible detector labels, scores and boxes; no image pixels.'))
             emit('result', result)
 
@@ -97,7 +97,7 @@ class ComparisonWindow:
         self.cancelled = threading.Event()
         self.running = self.closed = False
         self.window = window = tk.Toplevel(parent)
-        window.title('Compare LLM and conventional AI')
+        window.title('Compare VLM and conventional AI')
         window.configure(bg=BG); resizable_window(window, 1180, 820, minimum=(760, 520))
         self.decision = tk.StringVar(value=UNLABELED)
         self.setting = tk.StringVar(value=UNLABELED)
@@ -112,7 +112,7 @@ class ComparisonWindow:
         wrap_label(ttk.Label(footer, textvariable=self.status, foreground=MUTED)).pack(fill='x', pady=(6, 0))
         outer = ttk.Frame(window, padding=12); outer.pack(fill='both', expand=True)
         wrap_label(ttk.Label(outer, text='Same frozen frame and detector result · latency, reference-label matches, and method-specific work', font=('DejaVu Sans', 11, 'bold'))).pack(fill='x')
-        wrap_label(ttk.Label(outer, text='LLM also sees the image and may retain fewer detections. Search and robot plans have no environment output. Loading is included; work counts use different units and are not energy or memory measurements.', foreground=MUTED)).pack(fill='x', pady=6)
+        wrap_label(ttk.Label(outer, text='VLM also sees the image and may retain fewer detections. Search and robot plans have no environment output. Loading is included; work counts use different units and are not energy or memory measurements.', foreground=MUTED)).pack(fill='x', pady=6)
         controls = FlowRow(outer); controls.pack(fill='x')
         for label, var, values, width in (
                 ('Expected decision', self.decision, (UNLABELED, 'No Action', 'Take Action'), 15),

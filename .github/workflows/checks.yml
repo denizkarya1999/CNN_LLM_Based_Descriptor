@@ -65,7 +65,7 @@ jobs:
                       assert app.description_body.winfo_height() >= 50
                       assert bool(app.description_body.tag_ranges('take_action')) == (step!='no_action')
                       assert bool(app.description_body.tag_ranges('no_action')) == (step=='no_action')
-                      assert 'Description (LLM):' in packet['text'] and '91%' in packet['text']
+                      assert 'Description (VLM):' in packet['text'] and '91%' in packet['text']
               app._destroy()
           try:
               parse_choice('{"environment":"indoor","setting":"home","next_step":"inspect:d99"}',action_choices(evidence))
@@ -83,7 +83,7 @@ jobs:
           from cnn_llm_based_descriptor.algorithms.search.targets import review_targets,search_review_plan
           from cnn_llm_based_descriptor.algorithms.shared.evidence import detection_evidence
           from cnn_llm_based_descriptor.descriptor import FrameDescriber
-          from cnn_llm_based_descriptor.algorithms.llm.client import OllamaVisionClient
+          from cnn_llm_based_descriptor.algorithms.vlm.client import OllamaVisionClient
           from cnn_llm_based_descriptor.algorithms.factory import create_descriptor_client
           from cnn_llm_based_descriptor.algorithms.shared.grounding import action_choices,parse_choice
           from cnn_llm_based_descriptor.methods import SEARCH_ALGORITHMS,DESCRIBE_BACKENDS,latency_text
@@ -93,7 +93,7 @@ jobs:
           import importlib, pkgutil
           import cnn_llm_based_descriptor.algorithms as algorithms
           from cnn_llm_based_descriptor.paths import PROJECT_ROOT
-          from cnn_llm_based_descriptor.algorithms.llm.model_store import MODEL_DIRECTORY
+          from cnn_llm_based_descriptor.algorithms.vlm.model_store import MODEL_DIRECTORY
           assert PROJECT_ROOT == Path.cwd().resolve()
           assert MODEL_DIRECTORY == PROJECT_ROOT / 'Models' / 'ollama'
           assert RunConfig().weights.parent == PROJECT_ROOT / 'Models'
@@ -106,7 +106,7 @@ jobs:
           assert all(set(row['likelihoods'])==set(model['labels']) for row in model['scenes'].values())
           # Every default label and a custom label reaches both the scene and decision stages.
           records=[record(label) for label in model['labels']]+[record('custom gauge')]
-          with patch('cnn_llm_based_descriptor.algorithms.llm.client.request_json',side_effect=AssertionError('Unexpected LLM request')):
+          with patch('cnn_llm_based_descriptor.algorithms.vlm.client.request_json',side_effect=AssertionError('Unexpected VLM request')):
               for backend in ("Search Algorithm", "Probability Algorithm"):
                   cfg=RunConfig(describe_backend=backend,describe_max_objects=1,describe_url='invalid')
                   cfg.validate_descriptor();packet=create_descriptor_client(cfg).describe(frame,records)
@@ -184,9 +184,9 @@ jobs:
                   raise AssertionError('Invalid setting accepted')
               except ValueError:
                   pass
-          llm=OllamaVisionClient(RunConfig());llm.checked=True
-          with patch('cnn_llm_based_descriptor.algorithms.llm.client.request_json',side_effect=[{'message':{'content':'{"environment":"indoor","setting":"ballroom","next_step":"no_action"}'}}, {'response':'{"reason":"[d1] establishes presence in the estimated setting without a specific reason to intervene."}'}]):
-              packet=llm.describe(frame,[record('person')])
+          vlm=OllamaVisionClient(RunConfig());vlm.checked=True
+          with patch('cnn_llm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[{'message':{'content':'{"environment":"indoor","setting":"ballroom","next_step":"no_action"}'}}, {'response':'{"reason":"[d1] establishes presence in the estimated setting without a specific reason to intervene."}'}]):
+              packet=vlm.describe(frame,[record('person')])
               assert 'ballroom or event hall' in packet['text'] and packet['algorithm']=='qwen3-vl:2b'
           # Every named method and precise latency stays visible in the descriptor.
           with patch.object(App,'refresh_devices'), patch.object(App,'refresh_cameras'):
@@ -265,27 +265,27 @@ jobs:
                   raise AssertionError('Unsupported explanation accepted')
               except ValueError:
                   pass
-          with patch('cnn_llm_based_descriptor.algorithms.llm.client.request_json',side_effect=[{'message':{'content':json.dumps({k:v for k,v in answer.items() if k!='reason'})}}, {'response':json.dumps({'reason':answer['reason']}),'eval_count':55,'prompt_eval_count':200}]):
-              packet=measure_description(llm,frame,records)
-              assert packet['reason_source']=='LLM' and 'I recommend checking' in packet['reason']
-              assert all(label in packet['text'] for label in ('Environment (LLM):','Decision (LLM):','Description (LLM):'))
+          with patch('cnn_llm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[{'message':{'content':json.dumps({k:v for k,v in answer.items() if k!='reason'})}}, {'response':json.dumps({'reason':answer['reason']}),'eval_count':55,'prompt_eval_count':200}]):
+              packet=measure_description(vlm,frame,records)
+              assert packet['reason_source']=='VLM' and 'I recommend checking' in packet['reason']
+              assert all(label in packet['text'] for label in ('Environment (VLM):','Decision (VLM):','Description (VLM):'))
               assert packet['efficiency']['eval_count']==55 and packet['efficiency']['model_calls']==2
           # One rejected explanation can be corrected; all three calls are measured.
           first={'message':{'content':json.dumps({k:v for k,v in answer.items() if k!='reason'})},'eval_count':10}
           bad={'response':json.dumps({'reason':'[d1] is at a safe distance and requires no response.'}),'eval_count':20}
           good={'response':json.dumps({'reason':answer['reason']}),'eval_count':30}
-          with patch('cnn_llm_based_descriptor.algorithms.llm.client.request_json',side_effect=[first,bad,good]) as requests:
-              fixed=measure_description(llm,frame,records)
+          with patch('cnn_llm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[first,bad,good]) as requests:
+              fixed=measure_description(vlm,frame,records)
               assert fixed['grounding_status']=='validated' and fixed['efficiency']['model_calls']==3
               assert fixed['efficiency']['eval_count']==60
               assert requests.call_args_list[1].args[1]=='/api/generate'
               assert requests.call_args_list[1].args[2]['raw'] is True
-          with patch('cnn_llm_based_descriptor.algorithms.llm.client.request_json',side_effect=[first,bad,bad]):
-              assert llm.describe(frame,records)['grounding_status']=='fallback'
+          with patch('cnn_llm_based_descriptor.algorithms.vlm.client.request_json',side_effect=[first,bad,bad]):
+              assert vlm.describe(frame,records)['grounding_status']=='fallback'
           assert expected_matches(packet,'Take Action','street')=={'decision_match':True,'setting_match':True}
           assert not expected_matches({**packet,'grounding_status':'fallback'},'Take Action','street')['decision_match']
           results=[]
-          with patch('cnn_llm_based_descriptor.algorithms.llm.client.OllamaVisionClient.describe',return_value=packet):
+          with patch('cnn_llm_based_descriptor.algorithms.vlm.client.OllamaVisionClient.describe',return_value=packet):
               run_comparison(RunConfig(),frame,records,2,lambda k,v:results.append(v) if k=='result' else None,threading.Event())
           assert len(results)==18 and len({r['algorithm'] for r in results})==9
           with tempfile.TemporaryDirectory() as directory:
@@ -335,7 +335,7 @@ jobs:
                      (['cup']*4,'moderate_objects','No Action'),
                      (['cup']*9,'moderate_objects','No Action'),
                      (['cup']*10,'dense_objects','Take Action')]
-          with patch('cnn_llm_based_descriptor.algorithms.llm.client.request_json',side_effect=AssertionError('Robot plans called an LLM')):
+          with patch('cnn_llm_based_descriptor.algorithms.vlm.client.request_json',side_effect=AssertionError('Robot plans called an VLM')):
               for labels,plan_id,decision in scenarios:
                   packet=measure_description(general,frame,[record(label) for label in labels])
                   assert packet['action_plan']['selected_plan']['id']==plan_id, (labels,packet)
